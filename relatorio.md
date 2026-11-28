@@ -1,85 +1,87 @@
 # Relatório — Projeto CRUD de vagas com SQLite
 
-**Integrantes:** __________________________________ e __________________________________  
-**Turma:** ____________________  
-**Data:** ____/____/________
-
 ## 1. Como o projeto funciona
 
-### 1.1 Objetivo da aplicação e significado de CRUD
+### 1.1 Objetivo da aplicação e o que significa CRUD
 
-O objetivo da aplicação é cadastrar e administrar vagas de estágio usando um menu no terminal e um banco de dados SQLite. O usuário pode inserir vagas, consultar os registros, atualizar os dados de uma vaga e remover uma vaga.
+O objetivo deste projeto é criar um programa para cadastrar e organizar vagas de estágio. Ele funciona pelo terminal e utiliza um banco de dados SQLite para guardar as informações. Pelo menu, o usuário consegue cadastrar uma vaga, consultar as vagas que já foram salvas, alterar os dados de uma vaga ou excluir um registro.
 
-CRUD é a sigla das quatro operações básicas realizadas em dados:
+Essas quatro ações são conhecidas como CRUD. Essa sigla vem de palavras em inglês e representa as principais operações feitas em um banco de dados:
 
-- **Create (Criar):** inserir uma nova vaga. No projeto, essa operação usa o comando SQL `INSERT` e a função `criar_vaga()`.
-- **Read (Ler):** consultar vagas. São usados os comandos `SELECT` e as funções `listar_vagas()` e `buscar_vaga()`.
-- **Update (Atualizar):** modificar os dados de uma vaga existente. São usados `UPDATE` e `atualizar_vaga()`.
-- **Delete (Excluir):** remover uma vaga. São usados `DELETE` e `remover_vaga()`.
+- **Create (Criar):** serve para cadastrar uma nova vaga. No projeto, é utilizada a função `criar_vaga()` junto com o comando SQL `INSERT`.
+- **Read (Ler):** permite consultar as vagas cadastradas. Para isso, são usados o comando `SELECT` e as funções `listar_vagas()` e `buscar_vaga()`.
+- **Update (Atualizar):** é usado para modificar as informações de uma vaga que já existe. No código, aparecem o comando `UPDATE` e a função `atualizar_vaga()`.
+- **Delete (Excluir):** permite remover uma vaga do banco. Essa operação utiliza o comando `DELETE` e a função `remover_vaga()`.
 
-Cada vaga possui um identificador (`id`), um título, o nome da empresa e um telefone.
+Cada vaga possui um `id`, que funciona como identificador, além de um título, o nome da empresa e um telefone para contato.
 
-### 1.2 Caminho de um dado desde o menu até `vagas.db`
+### 1.2 Como os dados chegam até o banco `vagas.db`
 
-Quando o usuário escolhe a opção **1 — Cadastrar**, o `app.py` chama a função `cadastrar()`. Essa função usa `ler_dados()` para receber o título, a empresa e o telefone digitados no terminal. Em seguida, chama `crud.criar_vaga()` e envia os três valores.
+Quando o usuário escolhe a opção **1 — Cadastrar** no menu, o arquivo `app.py` chama a função `cadastrar()`. Ela utiliza `ler_dados()` para pedir que o usuário digite o título da vaga, o nome da empresa e o telefone. Depois disso, essas informações são enviadas para a função `crud.criar_vaga()`.
 
-No `crud.py`, `criar_vaga()` prepara um comando `INSERT INTO vaga (titulo, empresa, telefone) VALUES (?, ?, ?)`. Os valores são passados separadamente ao SQLite. O título é convertido para letras maiúsculas com `upper()`. O banco verifica as restrições definidas na tabela. Se os dados forem aceitos, a função confirma a gravação com `commit()` e devolve o ID gerado. O `app.py` mostra esse ID ao usuário.
+No arquivo `crud.py`, a função `criar_vaga()` prepara um comando SQL para inserir os dados na tabela `vaga`:
 
-A conexão é aberta por `crud.conectar()`, que usa `sqlite3.connect()` com o caminho do arquivo `vagas.db`. Se o arquivo ainda não existir, o SQLite o cria. No projeto, o caminho é definido para que o banco fique na raiz da pasta do projeto. A função `crud.criar_tabela()` lê e executa o conteúdo de `sql/schema.sql` para garantir que a tabela exista.
+```sql
+INSERT INTO vaga (titulo, empresa, telefone) VALUES (?, ?, ?)
+```
 
-O fluxo pode ser resumido assim:
+Os pontos de interrogação (`?`) indicam onde cada informação será colocada. O título passa pela função `upper()`, que transforma as letras em maiúsculas. Depois, o SQLite verifica se os dados respeitam as regras definidas para a tabela. Se estiver tudo certo, a função `commit()` confirma o cadastro e o programa recebe o ID da nova vaga.
+A conexão com o banco é feita pela função `crud.conectar()`, que utiliza `sqlite3.connect()` para acessar o arquivo `vagas.db`. Caso esse arquivo ainda não exista, o SQLite cria um novo. No projeto, ele fica na pasta principal. Além disso, a função `crud.criar_tabela()` executa o conteúdo do arquivo `sql/schema.sql`, garantindo que a tabela necessária exista.
+O caminho das informações pode ser entendido desta forma:
 
 ```text
 Usuário no terminal
        |
        v
-app.py — recebe a opção e os dados
+app.py — mostra o menu e recebe os dados
        |
        v
-crud.py — chama a função e prepara o SQL
+crud.py — prepara e executa o comando SQL
        |
        v
-SQLite — executa o comando e verifica as regras do schema.sql
+SQLite — verifica os dados e as regras da tabela
        |
        v
-vagas.db — armazena a vaga se os dados forem válidos
+vagas.db — guarda a vaga, caso os dados estejam corretos
        |
        v
-app.py — informa o resultado ao usuário
+app.py — mostra o resultado para o usuário
 ```
 
-Se uma regra do banco for violada, o SQLite gera uma exceção `sqlite3.IntegrityError`. O `app.py` captura essa exceção e apresenta uma mensagem em vez de encerrar o menu imediatamente.
+Se algum dado não respeitar uma regra da tabela, o SQLite gera um erro chamado `sqlite3.IntegrityError`. O `app.py` trata esse erro e mostra uma mensagem no terminal, sem precisar fechar o programa imediatamente.
 
-### 1.3 Papel dos arquivos
+### 1.3 Para que serve cada arquivo do projeto
 
-| Arquivo ou pasta | Papel no projeto |
+| Arquivo ou pasta | Função no projeto |
 |---|---|
-| `src/app.py` | É a interface de terminal. Exibe o menu, recebe os dados e os IDs, chama as funções do CRUD e mostra os resultados. |
-| `src/crud.py` | Faz a comunicação com SQLite. Abre a conexão, executa os comandos SQL de criação, consulta, atualização e remoção, confirma alterações e devolve resultados ao `app.py`. |
-| `sql/schema.sql` | Define a estrutura da tabela `vaga`, seus campos e as restrições de integridade, incluindo `NOT NULL` e `CHECK`. |
-| `sql/dados_exemplo.sql` | Contém cinco comandos `INSERT` para preencher a tabela com vagas de exemplo. Precisa ser executado separadamente; o `app.py` não o carrega automaticamente. |
-| `sql/exercicios.sql` | Reúne exercícios de SQL com `SELECT`, filtros, ordenação, `INSERT`, `UPDATE`, `DELETE`, transações e um desafio sobre normalização e chave estrangeira. Não é executado pelo menu do CRUD. |
-| `vagas.db` | É o arquivo do banco SQLite, criado na raiz do projeto quando a conexão é aberta, caso ainda não exista. Armazena os registros. |
+| `src/app.py` | É a parte que interage com o usuário pelo terminal. Mostra o menu, recebe as informações e chama as funções necessárias. Também apresenta os resultados. |
+| `src/crud.py` | É responsável por conversar com o SQLite. Nele ficam as funções que criam, consultam, atualizam e removem vagas. Também abre a conexão e confirma as alterações no banco. |
+| `sql/schema.sql` | Define como será a tabela `vaga`, quais são seus campos e quais regras os dados precisam seguir, como `NOT NULL` e `CHECK`. |
+| `sql/dados_exemplo.sql` | Possui cinco comandos `INSERT` com vagas de exemplo. Esse arquivo precisa ser executado separadamente, pois o programa não o carrega automaticamente. |
+| `sql/exercicios.sql` | Contém exercícios para praticar SQL, como consultas com `SELECT`, filtros, ordenação, cadastros, alterações, exclusões e transações. Também possui um desafio sobre normalização e chave estrangeira. Esse arquivo não faz parte da execução do menu. |
+| `vagas.db` | É o arquivo que armazena os dados das vagas. Ele fica na pasta principal do projeto e é criado pelo SQLite quando necessário. |
 
-O arquivo `dados_exemplo.sql` é útil para popular o banco com cinco vagas de demonstração. Para usá-lo, primeiro é necessário ter o banco e a tabela criados; depois, o script pode ser executado em uma ferramenta de SQLite, como o DB Browser for SQLite. Executar esse script mais de uma vez insere os mesmos exemplos novamente, pois os comandos são `INSERT` comuns.
+O arquivo `dados_exemplo.sql` pode ser usado para colocar cinco vagas de demonstração no banco. Para isso, primeiro é necessário criar o banco e a tabela. Depois, o arquivo pode ser executado em um programa que trabalhe com SQLite, como o DB Browser for SQLite. É importante lembrar que, se ele for executado mais de uma vez, os mesmos exemplos serão inseridos novamente.
 
-O `commit()` confirma as alterações para que permaneçam gravadas no arquivo. Já um comando `UPDATE` ou `DELETE` sem `WHERE` pode afetar todas as linhas da tabela, por isso a condição deve ser usada com atenção.
+Outro detalhe é o `commit()`, que confirma as alterações feitas no banco para que elas fiquem salvas. Também é preciso ter cuidado com os comandos `UPDATE` e `DELETE`: quando são usados sem `WHERE`, podem alterar ou apagar todos os registros da tabela, e não apenas uma vaga.
 
 ---
 
-## 2. Exemplo de execução
+## 2. Exemplo de execução do programa
 
-A sequência abaixo foi executada com os arquivos do projeto organizados nas pastas `src/` e `sql/` e com um banco novo. O registro da interação está disponível em `evidencias/terminal_execucao.txt`. Os IDs começam em 1 porque o banco usado nessa execução estava vazio. Em outro computador ou em um banco que já tenha registros, os IDs podem ser diferentes.
+A execução apresentada nesta parte foi feita com os arquivos do projeto organizados nas pastas `src/` e `sql/`, utilizando um banco de dados novo. O registro dessa execução está no arquivo `evidencias/terminal_execucao.txt`.
 
-### 2.1 Comando usado para iniciar o programa
+Como o banco estava vazio no começo, os IDs das vagas começaram em 1. Caso o programa seja executado em outro banco que já tenha registros, esses números podem ser diferentes.
 
-Na pasta principal do projeto, o comando é:
+### 2.1 Comando para iniciar o programa
+
+Na pasta principal do projeto, foi utilizado o seguinte comando no terminal:
 
 ```bash
 python src/app.py
 ```
 
-### 2.2 Saída do terminal
+### 2.2 Resultado mostrado no terminal
 
 ```text
 === Vagas de Estágio ===
@@ -190,23 +192,25 @@ O banco recusou os dados: CHECK constraint failed: telefone LIKE '19%'
 Opção: 0
 ```
 
-### 2.3 O que cada passo fez
+### 2.3 Entendendo o que aconteceu em cada etapa
 
-1. **Primeiro cadastro:** foi criada a vaga “Estagiário Python”, da empresa “Tech Campinas”, com telefone iniciado em 19. O programa informou o ID 1.
-2. **Segundo cadastro:** foi criada a vaga “Suporte de TI”, da empresa “Inova Sistemas”. O programa informou o ID 2.
-3. **Listagem:** a opção 2 exibiu as duas vagas armazenadas. Os títulos aparecem em letras maiúsculas porque `criar_vaga()` usa `titulo.upper()`.
-4. **Atualização:** a opção 4 localizou o ID 1 e substituiu seu título e telefone pelos novos valores. O programa exibiu “Vaga atualizada.”
-5. **Remoção:** a opção 5 removeu o registro de ID 2 e mostrou “Vaga removida.”
-6. **Listagem final:** a opção 2 mostrou apenas a vaga de ID 1, já atualizada, confirmando que a outra foi removida.
-7. **Tentativa com empresa curta:** foi tentado cadastrar a empresa “AB”. O banco recusou porque o nome possui menos de três caracteres.
-8. **Tentativa com DDD inválido:** foi tentado um telefone iniciado por 11. O banco recusou porque o telefone não começa com 19.
-9. **Saída:** a opção 0 encerrou o menu.
+1. **Primeiro cadastro:** foi cadastrada a vaga “Estagiário Python”, da empresa “Tech Campinas”, com um telefone começando por 19. O programa informou que ela recebeu o ID 1.
+2. **Segundo cadastro:** foi cadastrada a vaga “Suporte de TI”, da empresa “Inova Sistemas”. Ela recebeu o ID 2.
+3. **Listagem:** ao escolher a opção 2, o programa mostrou as duas vagas que estavam salvas. Os títulos apareceram em letras maiúsculas porque o código utiliza `titulo.upper()` na hora de cadastrar.
+4. **Atualização:** foi escolhida a opção 4 e informado o ID 1. O título e o telefone dessa vaga foram alterados, e o terminal mostrou a mensagem “Vaga atualizada.”
+5. **Remoção:** na opção 5, foi informado o ID 2. O programa removeu essa vaga e confirmou a operação.
+6. **Nova listagem:** ao listar novamente, apareceu somente a vaga de ID 1, já com os dados atualizados. Isso mostra que a alteração e a remoção funcionaram.
+7. **Cadastro com nome de empresa curto:** foi feita uma tentativa de cadastrar a empresa “AB”. O banco não aceitou porque o nome possui menos de três caracteres.
+8. **Cadastro com DDD diferente:** depois, foi informado um telefone começando por 11. O banco também recusou esse cadastro, pois a regra do projeto exige que o telefone comece com 19.
+9. **Encerramento:** por último, a opção 0 foi escolhida para sair do programa.
 
 ---
 
 ## 3. Explicação da função `criar_vaga()`
 
-A função escolhida foi `criar_vaga()`, localizada em `src/crud.py`:
+A função escolhida para explicar foi a `criar_vaga()`, que está no arquivo `src/crud.py`. Ela é responsável por inserir uma nova vaga no banco de dados.
+
+O código da função é:
 
 ```python
 def criar_vaga(conexao, titulo, empresa, telefone):
@@ -216,32 +220,36 @@ def criar_vaga(conexao, titulo, empresa, telefone):
     return cursor.lastrowid
 ```
 
-### 3.1 Explicação do comando SQL
+### 3.1 Entendendo o comando SQL
 
-O comando usado é:
+O comando utilizado dentro da função é:
 
 ```sql
 INSERT INTO vaga (titulo, empresa, telefone) VALUES (?, ?, ?)
 ```
 
-- `INSERT INTO vaga` indica que será inserido um novo registro na tabela chamada `vaga`.
-- `(titulo, empresa, telefone)` identifica as colunas que receberão os valores.
-- `VALUES` indica que, em seguida, serão fornecidos os valores correspondentes.
-- Os três `?` são marcadores de parâmetros. O primeiro recebe o título, o segundo recebe a empresa e o terceiro recebe o telefone.
+Cada parte tem uma função:
 
-Na chamada de `execute()`, os valores são fornecidos nesta ordem: `(titulo.upper(), empresa, telefone)`. Portanto, o título é convertido para maiúsculas antes de ser armazenado, enquanto empresa e telefone são enviados como foram recebidos.
+- `INSERT INTO vaga` informa que um novo registro será colocado na tabela chamada `vaga`.
+- `(titulo, empresa, telefone)` mostra quais colunas vão receber os dados.
+- `VALUES` indica que os valores dessas colunas serão informados em seguida.
+- Os três sinais `?` são espaços reservados para os valores: o primeiro é o título, o segundo é o nome da empresa e o terceiro é o telefone.
 
-### 3.2 Por que usar `?` em vez de colar os valores no SQL?
+Na linha que executa o comando, os valores são enviados nesta ordem: `(titulo.upper(), empresa, telefone)`. Isso quer dizer que o título é convertido para maiúsculas antes de ser salvo. Já o nome da empresa e o telefone são enviados da forma como foram digitados.
 
-Os valores são enviados separadamente do texto do comando. Isso evita que um conteúdo digitado pelo usuário seja interpretado como parte da instrução SQL. Por exemplo, um texto que contenha aspas e palavras parecidas com comandos SQL é tratado como dado, e não como uma nova instrução.
+### 3.2 Por que são usados os sinais `?`?
 
-Essa prática ajuda a prevenir **SQL Injection**, que é uma forma de ataque em que entradas são usadas para tentar alterar a consulta ou executar comandos SQL indevidos. Os marcadores `?` permitem que o SQLite trate os parâmetros como valores.
+Os sinais `?` servem para passar os dados separados do comando SQL. Isso é importante porque o que o usuário digita deve ser entendido como informação, e não como parte de um comando do banco de dados.
 
-### 3.3 O que a função devolve e como o `app.py` usa o retorno
+Por exemplo, uma pessoa poderia digitar um texto com aspas ou palavras que parecem comandos SQL. Usando os parâmetros com `?`, o SQLite recebe esse conteúdo como um valor. Essa forma de trabalhar ajuda a evitar um problema chamado **SQL Injection**, que acontece quando alguém tenta usar os dados de entrada para modificar uma consulta ou executar comandos SQL que não deveriam ser executados.
 
-Depois da execução, `conexao.commit()` confirma a gravação no banco. A expressão `cursor.lastrowid` devolve o ID do último registro inserido por aquela conexão.
+### 3.3 O que a função retorna e como o programa utiliza esse valor
 
-No `app.py`, a função `cadastrar()` recebe esse retorno na variável `novo_id` e mostra uma mensagem ao usuário:
+Depois de executar o `INSERT`, a função chama `conexao.commit()`. Esse comando confirma a alteração para que o novo registro seja salvo no banco.
+
+Na última linha, `cursor.lastrowid` devolve o ID do registro que acabou de ser inserido. Esse número é útil para identificar a vaga cadastrada.
+
+No arquivo `app.py`, a função `cadastrar()` recebe esse ID na variável `novo_id` e mostra o resultado no terminal:
 
 ```python
 def cadastrar(conexao):
@@ -249,65 +257,73 @@ def cadastrar(conexao):
     print(f'Vaga cadastrada com o id {novo_id}.')
 ```
 
-Assim, o `crud.py` realiza a operação no banco e devolve o identificador; o `app.py` utiliza esse identificador para informar qual vaga foi cadastrada.
+Assim, o arquivo `crud.py` cuida da operação no banco de dados e devolve o identificador da vaga. Depois, o `app.py` usa esse número para avisar ao usuário que o cadastro foi realizado.
 
 ---
 
 ## 4. Easter egg — regras que fazem o banco recusar uma vaga
 
-O comportamento escondido está definido em `sql/schema.sql`, na criação da tabela `vaga`. As duas restrições principais são escritas com `CHECK`:
+Uma parte interessante do projeto são algumas regras que ficam definidas no arquivo `sql/schema.sql`. Elas determinam quais informações podem ser cadastradas na tabela `vaga`.
+
+As duas regras principais aparecem nestas linhas:
 
 ```sql
 empresa  TEXT NOT NULL CHECK (length(empresa) >= 3),
 telefone TEXT NOT NULL CHECK (telefone LIKE '19%')
 ```
 
-### 4.1 Regra do campo `empresa`
+### 4.1 Regra para o campo `empresa`
 
-A expressão `length(empresa) >= 3` verifica o comprimento do texto informado no campo `empresa`. O resultado precisa ser maior ou igual a 3. Portanto, o nome da empresa deve ter pelo menos três caracteres.
+A condição `length(empresa) >= 3` verifica quantos caracteres foram digitados no nome da empresa. Para o cadastro ser aceito, o nome precisa ter pelo menos três caracteres.
+
+Alguns exemplos:
+
+- `AB`: não é aceito, porque possui somente dois caracteres.
+- `IBM`: passa nessa regra, pois possui três caracteres.
+- `Tech Campinas`: também passa nessa regra, pois tem mais de três caracteres.
+
+Além disso, `NOT NULL` significa que o campo não pode receber um valor nulo no banco de dados.
+
+### 4.2 Regra para o campo `telefone`
+
+A condição `telefone LIKE '19%'` verifica se o telefone começa com os números 19. O símbolo `%` significa que pode existir qualquer sequência de caracteres depois desses números.
 
 Exemplos:
 
-- `AB`: recusado, porque tem apenas dois caracteres.
-- `IBM`: aceito pela regra de tamanho, porque tem três caracteres.
-- `Tech Campinas`: aceito pela regra de tamanho.
+- `19 3333-1000`: é aceito por essa regra, pois começa com 19.
+- `19 9999-0000`: também é aceito por essa regra.
+- `11 3333-1000`: é recusado, pois começa com 11.
+- `21 9999-0000`: é recusado, pois começa com 21.
 
-O campo também tem `NOT NULL`, então não pode receber um valor SQL nulo.
-
-### 4.2 Regra do campo `telefone`
-
-A expressão `telefone LIKE '19%'` exige que o texto comece com os caracteres `19`. O símbolo `%` representa qualquer sequência de caracteres depois de `19`.
-
-Exemplos:
-
-- `19 3333-1000`: aceito por essa regra.
-- `19 9999-0000`: aceito por essa regra.
-- `11 3333-1000`: recusado, porque começa com `11`.
-- `21 9999-0000`: recusado, porque começa com `21`.
-
-O campo também possui `NOT NULL`. A verificação do `CHECK`, porém, só exige o prefixo `19`: ela não valida se o restante do telefone tem a quantidade correta de dígitos ou um formato completo.
+Esse campo também utiliza `NOT NULL`, então não pode receber um valor nulo. Vale lembrar que a regra `LIKE '19%'` verifica somente os primeiros números. Ela não confere se o restante do telefone tem a quantidade certa de dígitos ou se está em um formato completo.
 
 ### 4.3 E o campo `titulo`?
 
-O campo `titulo` está definido como `TEXT NOT NULL`. Isso significa que ele não pode receber um valor SQL nulo. O schema não define para o título um `CHECK` de tamanho mínimo. `NOT NULL` também não é a mesma coisa que proibir texto vazio: são regras diferentes.
+O campo `titulo` está definido como `TEXT NOT NULL`. Isso significa que ele deve receber um valor de texto e não pode ser nulo.
 
-### 4.4 Qual erro aparece e de onde ele vem?
+Diferente dos outros campos, o título não possui uma regra `CHECK` para definir uma quantidade mínima de caracteres. Também é importante entender que `NOT NULL` não significa que o texto não pode ficar vazio. Essa condição impede um valor nulo, mas não é a mesma coisa que impedir uma string vazia.
 
-Quando o cadastro da empresa `AB` foi tentado, o terminal exibiu:
+### 4.4 Qual mensagem aparece quando uma regra não é respeitada?
+
+Quando foi feita uma tentativa de cadastrar a empresa `AB`, apareceu esta mensagem no terminal:
 
 ```text
 O banco recusou os dados: CHECK constraint failed: length(empresa) >= 3
 ```
 
-Quando foi tentado um telefone iniciado por `11`, o terminal exibiu:
+Isso aconteceu porque o nome da empresa não atingiu o mínimo de três caracteres.
+
+Na tentativa de cadastrar um telefone começando por `11`, apareceu outra mensagem:
 
 ```text
 O banco recusou os dados: CHECK constraint failed: telefone LIKE '19%'
 ```
 
-A violação da restrição é detectada pelo SQLite durante a execução do `INSERT`. A biblioteca `sqlite3` do Python apresenta essa falha como uma exceção do tipo `sqlite3.IntegrityError`.
+Nesse caso, o telefone não seguiu a regra que exige o início com 19.
 
-O `app.py` possui um bloco `try/except` que captura especificamente essa exceção:
+Essas falhas são identificadas pelo SQLite quando o comando `INSERT` é executado. No Python, elas chegam como uma exceção chamada `sqlite3.IntegrityError`.
+
+O arquivo `app.py` possui um bloco `try/except` para tratar esse tipo de erro:
 
 ```python
 try:
@@ -316,10 +332,12 @@ except sqlite3.IntegrityError as erro:
     print(f'O banco recusou os dados: {erro}')
 ```
 
-O programa imprime a mensagem do erro e volta a exibir o menu. O registro inválido não é gravado. Portanto, a aplicação não precisa ser encerrada para informar que os dados foram recusados.
+O `try` tenta executar a opção escolhida pelo usuário. Caso aconteça uma falha de integridade, o `except` captura o erro e mostra uma mensagem explicando o motivo. Depois disso, o programa pode voltar a exibir o menu. Como os dados foram recusados, o registro inválido não é salvo.
 
-### 4.5 Por que é importante deixar essas regras no próprio banco?
+### 4.5 Por que é importante deixar essas regras no banco de dados?
 
-As regras no banco protegem a integridade dos dados independentemente da interface usada para inserir informações. Se as validações existissem apenas no `app.py`, outro programa ou uma consulta SQL executada diretamente poderia tentar inserir dados que não seguem as regras. Com as restrições no `schema.sql`, o próprio SQLite rejeita esses registros.
+Na minha compreensão, colocar essas regras diretamente no banco é importante porque os dados ficam protegidos mesmo quando são inseridos por outro programa ou diretamente por uma ferramenta de SQLite.
 
-Isso centraliza as regras importantes, reduz a chance de dados inválidos e protege a tabela mesmo quando ela é acessada por outra aplicação.
+Se as verificações existissem somente no `app.py`, alguém poderia tentar cadastrar informações por outro caminho, sem passar pelas validações do menu. Como as condições estão no `schema.sql`, o próprio SQLite verifica os dados e impede que registros fora das regras sejam gravados.
+
+Dessa forma, o projeto mantém as informações mais organizadas e diminui a chance de guardar dados inválidos na tabela.
